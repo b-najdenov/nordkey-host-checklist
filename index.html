@@ -6,7 +6,7 @@
 <title>NordKey – Host Preparation Checklist</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
 :root{--navy:#1F2F3F;--acc:#5E8C8A;--soft:#EEF3F2;--grey:#5A6672;--line:#D5DDE1;--ok:#2E7D5B;--okbg:#E4F2EA;--no:#B3423A;--nobg:#F8E6E4;--act:#B07A12;--actbg:#FBF0D9}
 *{box-sizing:border-box}
@@ -181,7 +181,7 @@ function collect(){
     const id = `${sec.n}-${i+1}`;
     const r = document.querySelector(`input[name="q${id}"]:checked`);
     const note = document.querySelector(`textarea[name="a${id}"]`).value.trim();
-    rows.push({id, sec:`${sec.n} ${sec.t}`, item:it[0], status:r ? r.value : "", note: r && r.value==="action" ? note : ""});
+    rows.push({id, sec:`${sec.n} ${sec.t}`, item:it[0], hint:it[1] || "", status:r ? r.value : "", note: r && r.value==="action" ? note : ""});
   }));
   const details = {};
   document.querySelectorAll("[data-d]").forEach(el => details[el.dataset.d] = el.value.trim());
@@ -254,58 +254,102 @@ function validate(d){
   return {problems, first};
 }
 
-// ---------- PDF in the checklist's own layout ----------
+// ---------- PDF: the checklist form itself, filled in ----------
 function buildPDF(d){
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({unit:"mm", format:"a4"});
-  const W = 210, M = 18, NAVY=[31,47,63], ACC=[94,140,138], GREY=[90,102,114];
+  const W = 210, M = 18, CW = W - 2*M;
+  const NAVY=[31,47,63], ACC=[94,140,138], GREY=[90,102,114], SOFT=[238,243,242], LINE=[201,211,216];
   const COL = {done:[46,125,91], rejected:[179,66,58], action:[176,122,18]};
+  const c = {done:0,rejected:0,action:0}; d.rows.forEach(r => r.status && c[r.status]++);
+
+  // header band (as on the printed checklist)
   doc.setFillColor(...NAVY); doc.rect(0,0,W,52,"F");
   doc.setFillColor(...ACC); doc.rect(0,52,W,2,"F");
   doc.setTextColor(255); doc.setFont("helvetica","bold"); doc.setFontSize(13); doc.text("NordKey", M, 16);
   doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(185,203,202); doc.text("Dit hjem. Vi klarer resten.", W-M, 16, {align:"right"});
   doc.setTextColor(255); doc.setFont("helvetica","bold"); doc.setFontSize(23); doc.text("Host Preparation Checklist", M, 34);
-  doc.setFont("helvetica","normal"); doc.setFontSize(11); doc.setTextColor(213,224,226); doc.text("Completed checklist submitted by the host", M, 43);
+  doc.setFont("helvetica","normal"); doc.setFontSize(11); doc.setTextColor(213,224,226); doc.text("Get your apartment ready before onboarding with NordKey Hosting", M, 43);
 
-  const c = {done:0,rejected:0,action:0}; d.rows.forEach(r => r.status && c[r.status]++);
+  // intro + legend
+  doc.setTextColor(...NAVY); doc.setFontSize(10);
+  const intro = doc.splitTextToSize("Completed checklist submitted by the host through the NordKey online form. Each item is marked as Done, Rejected (not possible or not relevant) or Action needed, with the host's description of what is still missing.", CW);
+  doc.text(intro, M, 64);
+  let y = 64 + intro.length*4.6 + 2;
+  const legend = [["done","Done"],["rejected","Rejected"],["action","Action needed"]];
+  let lx = M;
+  legend.forEach(([k,l]) => { drawBox(lx, y-3.2, k); doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(...NAVY); doc.text(`${l} (${c[k]})`, lx+6, y); lx += doc.getTextWidth(`${l} (${c[k]})`) + 14; });
+  y += 6;
+
+  // property details box
   doc.autoTable({
-    startY: 62, margin:{left:M,right:M}, theme:"plain",
-    body: [...Object.entries(d.details).map(([k,v]) => [k, v || "–"]), ["Result", `${c.done} done · ${c.rejected} rejected · ${c.action} action needed`]],
-    styles:{fontSize:9.5, textColor:NAVY, cellPadding:{top:2,bottom:2,left:4,right:4}, fillColor:[238,243,242]},
+    startY: y, margin:{left:M,right:M}, theme:"plain",
+    body: Object.entries(d.details).map(([k,v]) => [k, v || "–"]),
+    styles:{fontSize:9.5, textColor:NAVY, cellPadding:{top:2.2,bottom:2.2,left:4,right:4}, fillColor:SOFT},
     columnStyles:{0:{fontStyle:"bold", textColor:GREY, cellWidth:48}}
   });
-  let y = doc.lastAutoTable.finalY + 8;
+  y = doc.lastAutoTable.finalY + 8;
+
+  function drawBox(x, y, status){
+    const s = 4;
+    if (status && COL[status]) { doc.setFillColor(...COL[status]); doc.setDrawColor(...COL[status]); doc.roundedRect(x, y, s, s, 0.8, 0.8, "FD"); }
+    else { doc.setDrawColor(...ACC); doc.setLineWidth(0.35); doc.roundedRect(x, y, s, s, 0.8, 0.8, "S"); return; }
+    doc.setDrawColor(255); doc.setLineWidth(0.55);
+    if (status === "done") { doc.line(x+0.9, y+2.1, x+1.7, y+3.0); doc.line(x+1.7, y+3.0, x+3.2, y+1.0); }
+    else if (status === "rejected") { doc.line(x+1.1, y+1.1, x+2.9, y+2.9); doc.line(x+2.9, y+1.1, x+1.1, y+2.9); }
+    else { doc.setFont("helvetica","bold"); doc.setFontSize(8); doc.setTextColor(255); doc.text("!", x+s/2, y+3.15, {align:"center"}); }
+  }
   const room = need => { if (y > 287 - 14 - need) { doc.addPage(); y = 20; } };
+
   SECTIONS.forEach(sec => {
-    const rows = d.rows.filter(r => r.id.startsWith(sec.n+"-"));
+    const items = d.rows.filter(r => r.id.startsWith(sec.n+"-"));
+    const body = [], meta = [];
+    items.forEach(r => {
+      const hasHint = !!r.hint, hasNote = !!r.note;
+      body.push(["", r.item, LABEL[r.status] || "–"]); meta.push({t:"item", s:r.status, last:!hasHint && !hasNote});
+      if (hasHint) { body.push(["", r.hint, ""]); meta.push({t:"hint", last:!hasNote}); }
+      if (hasNote) { body.push(["", "Action: " + r.note, ""]); meta.push({t:"note", last:true}); }
+    });
     room(30);
     doc.autoTable({
-      startY: y, margin:{left:M,right:M, top:20},
-      head: [[`${sec.n}   ${sec.t}`, "", "Status"]],
-      body: rows.map(r => [r.item, r.note ? "Action: " + r.note : "", LABEL[r.status] || "–"]),
-      theme:"plain",
-      headStyles:{fillColor:NAVY, textColor:255, fontSize:11, fontStyle:"bold", cellPadding:{top:3,bottom:3,left:4,right:4}},
-      styles:{fontSize:9.3, textColor:NAVY, cellPadding:{top:2.4,bottom:2.4,left:4,right:4}, lineColor:[201,211,216], lineWidth:{bottom:0.2}},
-      columnStyles:{0:{cellWidth:84}, 1:{cellWidth:56, fontSize:8.6, textColor:[176,122,18]}, 2:{cellWidth:34, fontStyle:"bold", halign:"right"}},
+      startY: y, margin:{left:M, right:M, top:20},
+      head: [[{content:`${sec.n}   ${sec.t}`, colSpan:2}, "Status"]],
+      body, theme:"plain",
+      headStyles:{fillColor:NAVY, textColor:255, fontSize:11.5, fontStyle:"bold", cellPadding:{top:3,bottom:3,left:4,right:4}},
+      styles:{fontSize:9.6, textColor:NAVY, lineColor:LINE, lineWidth:0},
+      columnStyles:{0:{cellWidth:10}, 1:{cellWidth:CW-10-32}, 2:{cellWidth:32, halign:"right", fontStyle:"bold"}},
       didParseCell: h => {
-        if (h.section === "head" && h.column.index === 2) h.cell.styles.halign = "right";
-        if (h.section === "body" && h.column.index === 2) { const s = rows[h.row.index].status; if (s) h.cell.styles.textColor = COL[s]; }
+        if (h.section === "head") { if (h.column.index === 2) h.cell.styles.halign = "right"; return; }
+        const m = meta[h.row.index];
+        h.cell.styles.cellPadding = {left: h.column.index===0 ? 4 : 2, right:4, top: m.t==="item" ? 2.8 : 0, bottom: m.last ? 2.8 : 0.6};
+        if (m.last) h.cell.styles.lineWidth = {bottom:0.2};
+        if (m.t === "hint") { h.cell.styles.fontSize = 8.2; h.cell.styles.textColor = GREY; }
+        if (m.t === "note") { h.cell.styles.fontSize = 8.8; h.cell.styles.textColor = COL.action; h.cell.styles.fontStyle = "bold"; }
+        if (m.t === "item" && h.column.index === 2 && m.s) h.cell.styles.textColor = COL[m.s];
       },
-      rowPageBreak:"avoid"
+      didDrawCell: h => {
+        if (h.section !== "body" || h.column.index !== 0) return;
+        const m = meta[h.row.index];
+        if (m.t === "item") drawBox(h.cell.x + 4, h.cell.y + 2.6, m.s);
+      }
     });
     y = doc.lastAutoTable.finalY + 6;
   });
-  if (d.notes) {
-    room(30);
-    doc.autoTable({startY:y, margin:{left:M,right:M}, head:[["Notes"]], body:[[d.notes]], theme:"plain",
-      headStyles:{fillColor:NAVY,textColor:255,fontSize:11}, styles:{fontSize:9.5,textColor:NAVY,cellPadding:4}});
-    y = doc.lastAutoTable.finalY + 6;
-  }
+
+  // notes
+  room(40);
+  doc.setFont("helvetica","bold"); doc.setFontSize(10.5); doc.setTextColor(...NAVY); doc.text("Notes", M, y+4); y += 7;
+  const nl = doc.splitTextToSize(d.notes || "–", CW - 8);
+  const nh = Math.max(16, nl.length*4.4 + 6);
+  doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.rect(M, y, CW, nh);
+  doc.setFont("helvetica","normal"); doc.setFontSize(9.5); doc.text(nl, M+4, y+5.5);
+  y += nh + 6;
   room(16);
   doc.autoTable({startY:y, margin:{left:M,right:M}, theme:"plain",
-    body:[["Checklist completed by", d.by || "–", "Date", d.date || "–"]],
-    styles:{fontSize:9.5, textColor:NAVY, fillColor:[238,243,242], cellPadding:4},
+    body:[["Checklist completed by", d.by || "–", "Date", d.date || "–"], ["Reviewed by NordKey", "", "Date", ""]],
+    styles:{fontSize:9.5, textColor:NAVY, fillColor:SOFT, cellPadding:{top:4,bottom:3,left:4,right:4}},
     columnStyles:{0:{fontStyle:"bold",textColor:GREY,cellWidth:48},2:{fontStyle:"bold",textColor:GREY,cellWidth:16}}});
+
   const pages = doc.getNumberOfPages();
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p); doc.setFont("helvetica","normal"); doc.setFontSize(7.8); doc.setTextColor(...GREY);
@@ -313,31 +357,78 @@ function buildPDF(d){
     doc.text(`Page ${p} of ${pages}`, W-M, 287, {align:"right"});
     if (p > 1) { doc.setFont("helvetica","bold"); doc.setTextColor(...NAVY); doc.text("NordKey", M, 11);
       doc.setFont("helvetica","normal"); doc.setTextColor(...GREY); doc.text(d.details["Address"] || "Host Preparation Checklist", W-M, 11, {align:"right"});
-      doc.setDrawColor(201,211,216); doc.setLineWidth(0.2); doc.line(M,13,W-M,13); }
+      doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(M,13,W-M,13); }
   }
   return doc.output("blob");
 }
 
-// ---------- simplified Excel ----------
+// ---------- Excel: overview, follow-up list and one sheet per area ----------
+const AREAS = {"01":"Paperwork","02":"Keys & Access","03":"Safety & First Aid","04":"Repairs & Cleaning","05":"Personal Items","06":"Bedrooms & Linen","07":"Kitchen","08":"Bathroom","09":"Living & Tech","10":"Info for NordKey","11":"Photos"};
 function buildXLSX(d){
-  const order = {action:0, rejected:1, done:2, "":3};
-  const sorted = [...d.rows].sort((a,b) => order[a.status]-order[b.status] || a.id.localeCompare(b.id, undefined, {numeric:true}));
-  const aoa = [["#","Status","Section","Item","Action needed"]];
-  sorted.forEach(r => aoa.push([r.id, LABEL[r.status] || "Not answered", r.sec, r.item, r.note]));
-  const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws["!cols"] = [{wch:6},{wch:15},{wch:30},{wch:70},{wch:50}];
-  ws["!autofilter"] = {ref:`A1:E${aoa.length}`};
-  const info = [["Field","Value"], ...Object.entries(d.details),
-    ["Completed by", d.by], ["Date", d.date], ["Notes", d.notes], [],
-    ["Done", d.rows.filter(r=>r.status==="done").length],
-    ["Rejected", d.rows.filter(r=>r.status==="rejected").length],
-    ["Action needed", d.rows.filter(r=>r.status==="action").length]];
-  const ws2 = XLSX.utils.aoa_to_sheet(info);
-  ws2["!cols"] = [{wch:26},{wch:60}];
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Checklist");
-  XLSX.utils.book_append_sheet(wb, ws2, "Property");
-  const buf = XLSX.write(wb, {bookType:"xlsx", type:"array"});
+  const X = window.XLSX;
+  const B = {style:"thin", color:{rgb:"D5DDE1"}};
+  const border = {top:B,bottom:B,left:B,right:B};
+  const H = {font:{bold:true,color:{rgb:"FFFFFF"}}, fill:{fgColor:{rgb:"1F2F3F"}}, alignment:{vertical:"center",wrapText:true}, border};
+  const T = {font:{bold:true,sz:14,color:{rgb:"1F2F3F"}}};
+  const cellS = {alignment:{vertical:"top",wrapText:true}, border};
+  const ST = {
+    done:{font:{bold:true,color:{rgb:"2E7D5B"}}, fill:{fgColor:{rgb:"E4F2EA"}}, alignment:{vertical:"top"}, border},
+    rejected:{font:{bold:true,color:{rgb:"B3423A"}}, fill:{fgColor:{rgb:"F8E6E4"}}, alignment:{vertical:"top"}, border},
+    action:{font:{bold:true,color:{rgb:"8A5E0A"}}, fill:{fgColor:{rgb:"FBF0D9"}}, alignment:{vertical:"top"}, border}};
+  const wb = X.utils.book_new();
+
+  function sheet(name, rows, cols, opts={}){
+    // rows: array of arrays of {v, s} or plain values
+    const aoa = rows.map(r => r.map(c => (c && typeof c === "object" && "v" in c) ? c.v : c));
+    const ws = X.utils.aoa_to_sheet(aoa);
+    rows.forEach((r, ri) => r.forEach((c, ci) => {
+      const ref = X.utils.encode_cell({r:ri, c:ci});
+      if (!ws[ref]) return;
+      if (c && typeof c === "object" && "s" in c) ws[ref].s = c.s;
+    }));
+    ws["!cols"] = cols.map(w => ({wch:w}));
+    if (opts.filter) ws["!autofilter"] = {ref: opts.filter};
+    if (opts.freeze) ws["!views"] = [{state:"frozen", ySplit:opts.freeze}];
+    X.utils.book_append_sheet(wb, ws, name);
+  }
+  const st = s => ({v: LABEL[s] || "–", s: ST[s] || cellS});
+  const t = v => ({v: v ?? "", s: cellS});
+  const h = v => ({v, s: H});
+
+  // Overview
+  const ov = [[{v:"NordKey – Host checklist overview", s:T}], []];
+  Object.entries(d.details).forEach(([k,v]) => ov.push([{v:k, s:{font:{bold:true,color:{rgb:"5A6672"}}}}, v || "–"]));
+  ov.push([{v:"Completed by", s:{font:{bold:true,color:{rgb:"5A6672"}}}}, `${d.by} (${d.date})`], [{v:"Notes", s:{font:{bold:true,color:{rgb:"5A6672"}}}}, d.notes || "–"], []);
+  const startRow = ov.length;
+  ov.push([h("Area"), h("Items"), h("Done"), h("Rejected"), h("Action needed"), h("Status")]);
+  const tot = {n:0,done:0,rejected:0,action:0};
+  SECTIONS.forEach(sec => {
+    const rs = d.rows.filter(r => r.id.startsWith(sec.n+"-"));
+    const k = {done:0,rejected:0,action:0}; rs.forEach(r => k[r.status]++);
+    tot.n += rs.length; tot.done += k.done; tot.rejected += k.rejected; tot.action += k.action;
+    const ok = !k.action && !k.rejected;
+    ov.push([t(`${sec.n} ${AREAS[sec.n]}`), t(rs.length), t(k.done), {v:k.rejected, s:k.rejected?ST.rejected:cellS}, {v:k.action, s:k.action?ST.action:cellS},
+      {v: ok ? "Ready" : (k.action ? "Needs action" : "Check rejected"), s: ok ? ST.done : (k.action ? ST.action : ST.rejected)}]);
+  });
+  const bold = {font:{bold:true}, border};
+  ov.push([{v:"Total",s:bold},{v:tot.n,s:bold},{v:tot.done,s:bold},{v:tot.rejected,s:bold},{v:tot.action,s:bold},{v:"",s:bold}]);
+  sheet("Overview", ov, [26,40,10,10,15,16]);
+
+  // Follow-up list
+  const fu = [[h("#"), h("Area"), h("Item"), h("Status"), h("Host's note"), h("NordKey follow-up")]];
+  d.rows.filter(r => r.status !== "done").sort((a,b) => (a.status==="action"?0:1)-(b.status==="action"?0:1))
+    .forEach(r => fu.push([t(r.id), t(AREAS[r.id.slice(0,2)]), t(r.item), st(r.status), t(r.note), t("")]));
+  if (fu.length === 1) fu.push([t(""), t(""), t("Nothing to follow up – everything is done."), t(""), t(""), t("")]);
+  sheet("Follow-up", fu, [7,20,60,15,45,30], {filter:`A1:F${fu.length}`, freeze:1});
+
+  // One sheet per area
+  SECTIONS.forEach(sec => {
+    const rows = [[h("#"), h("Item"), h("Status"), h("Host's note"), h("NordKey follow-up")]];
+    d.rows.filter(r => r.id.startsWith(sec.n+"-")).forEach(r => rows.push([t(r.id), t(r.item), st(r.status), t(r.note), t("")]));
+    sheet(AREAS[sec.n], rows, [7,65,15,45,30], {freeze:1});
+  });
+
+  const buf = X.write(wb, {bookType:"xlsx", type:"array"});
   return new Blob([buf], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
 }
 
