@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NordKey – Host Preparation Checklist</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--navy:#1F2F3F;--acc:#5E8C8A;--soft:#EEF3F2;--grey:#5A6672;--line:#D5DDE1;--ok:#2E7D5B;--okbg:#E4F2EA;--no:#B3423A;--nobg:#F8E6E4;--act:#B07A12;--actbg:#FBF0D9}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--navy);background:#F6F8F8;line-height:1.45}
+header.hero{background:var(--navy);color:#fff;border-bottom:6px solid var(--acc)}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+.hero .wrap{padding-top:22px;padding-bottom:30px}
+.brand{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.brand b{font-size:17px;letter-spacing:.3px}.brand span{color:#B9CBCA}
+h1{font-size:32px;margin:26px 0 6px;letter-spacing:-.3px}
+.hero p{margin:0;color:#D5E0E2;font-size:16px}
+.progress{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+.progress .wrap{display:flex;align-items:center;gap:14px;padding-top:10px;padding-bottom:10px;font-size:13px;color:var(--grey)}
+.bar{flex:1;height:7px;background:var(--soft);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+.counts{display:flex;gap:10px;white-space:nowrap}
+.counts b{font-weight:600}
+.intro{margin:26px 0 18px;font-size:15.5px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:18px;overflow:hidden}
+.card h2{margin:0;background:var(--navy);color:#fff;font-size:16px;padding:11px 16px;display:flex;gap:14px;align-items:center}
+.card h2 small{margin-left:auto;font-weight:400;color:#B9CBCA;font-size:12.5px}
+.details{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;padding:16px}
+.details label{font-size:12.5px;font-weight:600;color:var(--grey);display:block;margin-bottom:4px}
+input[type=text],input[type=email],input[type=tel],input[type=date],textarea{width:100%;font:inherit;font-size:14.5px;color:var(--navy);border:1px solid var(--line);border-radius:7px;padding:9px 10px;background:#fff}
+input:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:-1px;border-color:var(--acc)}
+.item{padding:13px 16px;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.row{display:flex;gap:14px;align-items:flex-start;justify-content:space-between}
+.txt{flex:1;font-size:14.5px}
+.hint{display:block;color:var(--grey);font-size:12.5px;margin-top:2px}
+.opts{display:flex;gap:6px;flex-shrink:0}
+.opts input{position:absolute;opacity:0;pointer-events:none}
+.opts label{cursor:pointer;font-size:12.5px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:6px 11px;color:var(--grey);background:#fff;user-select:none;white-space:nowrap}
+.opts label:hover{border-color:var(--acc)}
+.opts input:focus-visible+label{outline:2px solid var(--acc);outline-offset:1px}
+.opts input[value=done]:checked+label{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.opts input[value=rejected]:checked+label{background:var(--nobg);border-color:var(--no);color:var(--no)}
+.opts input[value=action]:checked+label{background:var(--actbg);border-color:var(--act);color:var(--act)}
+.action{display:none;margin-top:10px}
+.item.is-action .action{display:block}
+.action textarea{min-height:58px;border-color:#E7C98A;background:#FFFBF2}
+.item.missing{background:#FFF6F5;box-shadow:inset 3px 0 0 var(--no)}
+.item.is-done{box-shadow:inset 3px 0 0 var(--ok)}
+.item.is-rejected{box-shadow:inset 3px 0 0 var(--no)}
+.item.is-action{box-shadow:inset 3px 0 0 var(--act)}
+.pad{padding:16px}
+.submit{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px;margin:8px 0 40px}
+.submit .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-bottom:16px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-weight:600;border-radius:8px;padding:12px 22px;cursor:pointer;border:1px solid var(--navy)}
+.primary{background:var(--navy);color:#fff}.primary:hover{background:#2B4256}
+.secondary{background:#fff;color:var(--navy)}
+button:disabled{opacity:.55;cursor:wait}
+#msg{font-size:14px;margin-top:12px}
+#msg.err{color:var(--no)}
+.foot{font-size:12.5px;color:var(--grey);padding:0 0 30px}
+.thanks{display:none;background:#fff;border:1px solid var(--line);border-radius:10px;padding:36px;margin:30px 0;text-align:center}
+body.sent .thanks{display:block}body.sent main,body.sent .progress{display:none}
+@media (max-width:640px){.row{flex-direction:column;gap:8px}.details,.submit .grid{grid-template-columns:1fr}h1{font-size:26px}.counts{display:none}}
+@media print{.progress,.btns{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="brand"><b>NordKey</b><span>Dit hjem. Vi klarer resten.</span></div>
+  <h1>Host Preparation Checklist</h1>
+  <p>Get your apartment ready before onboarding with NordKey Hosting</p>
+</div></header>
+
+<div class="progress"><div class="wrap">
+  <span id="pct">0 of 0 answered</span>
+  <div class="bar"><i id="barfill"></i></div>
+  <div class="counts"><span style="color:var(--ok)">Done <b id="cDone">0</b></span><span style="color:var(--no)">Rejected <b id="cRej">0</b></span><span style="color:var(--act)">Action <b id="cAct">0</b></span></div>
+</div></div>
+
+<div class="wrap">
+<div class="thanks">
+  <h2 style="margin-top:0">Thank you – your checklist has been sent</h2>
+  <p>NordKey has received your answers and will contact you about the next steps.</p>
+  <p><button class="secondary" onclick="location.hash='';location.reload()">Back to the checklist</button></p>
+</div>
+<main>
+<p class="intro">Thank you for choosing NordKey. Go through each item and mark it as <b style="color:var(--ok)">Done</b>, <b style="color:var(--no)">Rejected</b> (not possible or not relevant), or <b style="color:var(--act)">Action needed</b> – and tell us what is still missing. Your answers are saved in this browser, so you can come back later. When you're finished, press <b>Submit</b> at the bottom.</p>
+
+<section class="card">
+  <h2>Property details</h2>
+  <div class="details">
+    <div style="grid-column:1/-1"><label for="d_address">Address *</label><input type="text" id="d_address" data-d="Address" required></div>
+    <div><label for="d_owner">Owner / contact name *</label><input type="text" id="d_owner" data-d="Owner / contact" required></div>
+    <div><label for="d_email">Email *</label><input type="email" id="d_email" data-d="Email" required></div>
+    <div><label for="d_phone">Phone</label><input type="tel" id="d_phone" data-d="Phone"></div>
+    <div><label for="d_size">Size &amp; bedrooms</label><input type="text" id="d_size" data-d="Size & bedrooms" placeholder="e.g. 75 m², 2 bedrooms"></div>
+    <div><label for="d_guests">Max. guests</label><input type="text" id="d_guests" data-d="Max. guests"></div>
+    <div><label for="d_date">Planned onboarding date</label><input type="date" id="d_date" data-d="Planned onboarding date"></div>
+  </div>
+</section>
+
+<div id="sections"></div>
+
+<section class="card">
+  <h2>Notes</h2>
+  <div class="pad"><textarea id="notes" rows="4" placeholder="Anything else NordKey should know before the onboarding visit"></textarea></div>
+</section>
+
+<div class="submit">
+  <div class="grid">
+    <div><label for="s_name" style="font-size:12.5px;font-weight:600;color:var(--grey)">Checklist completed by *</label><input type="text" id="s_name" required></div>
+    <div><label for="s_date" style="font-size:12.5px;font-weight:600;color:var(--grey)">Date</label><input type="date" id="s_date"></div>
+  </div>
+  <div class="btns">
+    <button type="button" class="primary" id="submitBtn">Submit checklist</button>
+    <button type="button" class="secondary" id="dlBtn">Download my copy (PDF)</button>
+  </div>
+  <div id="msg"></div>
+</div>
+<p class="foot">NordKey · Øresundsvej 144F, 1. th, 2300 København S · +45 22 92 26 34 · nordkey.dk</p>
+</main>
+</div>
+
+<!-- Hidden form that sends the submission and attachments by email -->
+<form id="sendForm" action="" method="POST" enctype="multipart/form-data" style="display:none">
+  <input type="hidden" name="_subject" id="f_subject">
+  <input type="hidden" name="_template" value="table">
+  <input type="hidden" name="_captcha" value="false">
+  <input type="hidden" name="_next" id="f_next">
+  <input type="hidden" name="_replyto" id="f_replyto">
+  <input type="hidden" name="Address" id="f_address">
+  <input type="hidden" name="Host" id="f_host">
+  <input type="hidden" name="Phone" id="f_phone">
+  <input type="hidden" name="Summary" id="f_summary">
+  <input type="hidden" name="Action needed" id="f_actions">
+  <input type="hidden" name="Rejected" id="f_rejected">
+  <input type="hidden" name="Notes" id="f_notes">
+  <input type="file" name="checklist_pdf" id="f_pdf">
+  <input type="file" name="checklist_xlsx" id="f_xlsx">
+</form>
+
+<script>
+const SECTIONS = [{"n": "01", "t": "Permissions & paperwork", "items": [["You own the apartment, or have written permission from your landlord to rent it out short-term", "Sublet without consent can lead to termination of a rental contract."], ["Your owners' association (ejerforening) or co-op (andelsboligforening) allows short-term rental", "Check the bylaws and house rules; some limit or forbid it."], ["You know your municipality's rules for short-term letting, including the annual day limit", "Rules and limits can change, so check the current ones with your kommune."], ["Your home insurance covers short-term rental guests (contents and liability)", "Ask your insurer for written confirmation and send us a copy."], ["You know how rental income is reported to Skattestyrelsen", "Platforms report income automatically; talk to your accountant if unsure."], ["You have a copy of the building's house rules (husorden) to share with NordKey", null]]}, {"n": "02", "t": "Keys & access", "items": [["At least two complete key sets, or a working smart lock / key box", "One set stays with NordKey; label each key."], ["Entrance door codes, key fobs or tags for the building", null], ["Keys for mailbox, basement / storage room, bike shed and laundry room, if guests may use them", null], ["Parking information: permit zones, guest permits or nearest public parking", "Write it down so it can go in the listing."], ["Instructions for the intercom / door phone", null]]}, {"n": "03", "t": "Safety", "items": [["Working smoke alarms, tested, with fresh batteries", "At least one per floor, ideally near bedrooms."], ["Fire blanket in the kitchen and a fire extinguisher in an easy-to-find spot", null], ["First-aid kit stocked and visible", null], ["CO alarm if the home has a gas appliance or wood stove", null], ["Loose cables, wobbly furniture, broken glass and other hazards fixed or removed", null], ["Balcony doors, windows and railings secure; window locks work", null], ["You know where the main fuse box, water shut-off valve and heating controls are", "We will note these during onboarding."]]}, {"n": "04", "t": "Condition & repairs", "items": [["Dripping taps, running toilets and slow drains fixed", null], ["All lights work; spare bulbs in common sizes left in the apartment", null], ["Sockets, switches, door handles and locks work properly", null], ["Walls, floors and furniture in good shape: scuffs touched up, stains removed", "Guests notice wear quickly, and it shows in photos and reviews."], ["Heating works in every room; radiators bled before winter", null], ["Deep clean booked or done before the onboarding visit", "NordKey can do this for you, so just ask."]]}, {"n": "05", "t": "Personal belongings", "items": [["Valuables, documents and sentimental items removed or locked away", null], ["A lockable owner's closet or room for your private things", "Guests won't have access; tell us what's inside so we can avoid it."], ["Personal photos, toiletries, and food cleared out of common areas", null], ["Free space in wardrobes, drawers and the bathroom for guests", "Aim for half a wardrobe and some hangers per bedroom."]]}, {"n": "06", "t": "Bedrooms", "items": [["Mattress protectors on every bed, and pillow protectors (optional)", null], ["One pillow and one duvet per guest", null], ["Agree with NordKey how bed linen and towels will be supplied", "Hosting includes bed-making and linen; we'll confirm the setup with you."], ["Blackout curtains or blinds in bedrooms", null], ["Bedside lamps and a socket near each bed for charging", null], ["Hangers supplied in wardrobes (where applicable)", null]]}, {"n": "07", "t": "Kitchen", "items": [["Plates, glasses, cups and cutlery for at least the maximum number of guests, plus two extra settings", null], ["Pots, pans, sharp knives, cutting board, baking tray, colander and cooking utensils", null], ["Kettle, coffee maker, toaster and working oven, hob, fridge and dishwasher", null], ["Wine opener, can opener, scissors", null], ["Starter basics: coffee, tea, sugar", null], ["Dish soap, dishwasher tablets, sponges, cloths, bin bags, kitchen roll", null], ["Labelled bins for waste sorting, plus the local waste and recycling rules", "Food waste, plastic, paper, glass and metal; we'll add it to the guest guide."]]}, {"n": "08", "t": "Bathroom", "items": [["Hair dryer, bath mat, toilet brush and plunger", null], ["Towels: one large and one small per guest, plus spares (unless supplied by NordKey)", null], ["Hand soap, shampoo and shower gel (refillable dispensers work well)", null], ["Toilet paper stock and a small bin with lid", null], ["Good ventilation: extractor fan works, no mould around shower or windows", null]]}, {"n": "09", "t": "Living areas, tech & household", "items": [["Fast, stable Wi-Fi with network name and password written down", "Test the speed in every room."], ["TV and/or streaming set up and logged in to a guest-friendly account", null], ["Enough seating and dining chairs for the maximum number of guests", null], ["Vacuum cleaner, mop and bucket, broom, iron and ironing board, drying rack", null], ["Washing machine / dryer instructions, or directions to the shared laundry room", null], ["Manuals for appliances, heating, ventilation and any smart devices", null], ["A storage space for NordKey's cleaning supplies and spare linen", null]]}, {"n": "10", "t": "Information to share with NordKey", "items": [["Your availability: dates you want to block for your own use", null], ["Price expectations, minimum stay and any guest rules (smoking, pets, parties, children)", null], ["Neighbourhood tips: supermarket, transport, favourite cafés and sights", null], ["Neighbour or building notes: quiet hours, caretaker (vicevært) contact, stairwell rules", null], ["Bank details for payouts and your preferred reporting contact", null]]}, {"n": "11", "t": "Ready for photos", "items": [["The home is clean, tidy and fully furnished on the day of the photo shoot", null], ["Beds made with plain, light bedding; towels neatly folded", null], ["Some styling: plants, cushions, a throw, books (no personal photos)", null], ["All blinds open and every light working for bright, even pictures", null]]}];
+const STORE = "nordkey-host-checklist-v1";
+const DEST = "t92YuwWah12ZAZ3buVGZqFmbu4WYq9mY";
+const LABEL = {done:"Done", rejected:"Rejected", action:"Action needed"};
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---------- build the form ----------
+const host = $("sections");
+let total = 0;
+SECTIONS.forEach(sec => {
+  const card = document.createElement("section");
+  card.className = "card";
+  let html = `<h2><span>${sec.n}</span>${esc(sec.t)}<small data-sc="${sec.n}"></small></h2>`;
+  sec.items.forEach((it, i) => {
+    const id = `${sec.n}-${i+1}`; total++;
+    html += `<div class="item" data-id="${id}">
+      <div class="row">
+        <div class="txt">${esc(it[0])}${it[1] ? `<span class="hint">${esc(it[1])}</span>` : ""}</div>
+        <div class="opts" role="radiogroup" aria-label="Status">
+          ${["done","rejected","action"].map(v => `<input type="radio" name="q${id}" id="q${id}-${v}" value="${v}"><label for="q${id}-${v}">${LABEL[v]}</label>`).join("")}
+        </div>
+      </div>
+      <div class="action"><textarea name="a${id}" placeholder="What needs to be done? (e.g. ordering a fire blanket, ready by 15 Jan)"></textarea></div>
+    </div>`;
+  });
+  card.innerHTML = html;
+  host.appendChild(card);
+});
+
+function collect(){
+  const rows = [];
+  SECTIONS.forEach(sec => sec.items.forEach((it, i) => {
+    const id = `${sec.n}-${i+1}`;
+    const r = document.querySelector(`input[name="q${id}"]:checked`);
+    const note = document.querySelector(`textarea[name="a${id}"]`).value.trim();
+    rows.push({id, sec:`${sec.n} ${sec.t}`, item:it[0], status:r ? r.value : "", note: r && r.value==="action" ? note : ""});
+  }));
+  const details = {};
+  document.querySelectorAll("[data-d]").forEach(el => details[el.dataset.d] = el.value.trim());
+  return {rows, details, notes:$("notes").value.trim(), by:$("s_name").value.trim(), date:$("s_date").value};
+}
+
+function refresh(){
+  const {rows} = collect();
+  const c = {done:0,rejected:0,action:0};
+  rows.forEach(r => { if (r.status) c[r.status]++; });
+  const answered = c.done + c.rejected + c.action;
+  $("pct").textContent = `${answered} of ${total} answered`;
+  $("barfill").style.width = (answered/total*100) + "%";
+  $("cDone").textContent = c.done; $("cRej").textContent = c.rejected; $("cAct").textContent = c.action;
+  document.querySelectorAll(".item").forEach(el => {
+    const r = el.querySelector("input:checked");
+    el.classList.remove("is-done","is-rejected","is-action");
+    if (r) { el.classList.add("is-" + r.value); el.classList.remove("missing"); }
+  });
+  SECTIONS.forEach(sec => {
+    const n = rows.filter(r => r.id.startsWith(sec.n+"-"));
+    document.querySelector(`[data-sc="${sec.n}"]`).textContent = `${n.filter(r=>r.status).length}/${n.length}`;
+  });
+}
+
+// ---------- save progress in this browser ----------
+function save(){
+  try {
+    const data = {};
+    document.querySelectorAll("input[type=text],input[type=email],input[type=tel],input[type=date],textarea").forEach(el => { if (el.id || el.name) data[el.id || el.name] = el.value; });
+    document.querySelectorAll("input[type=radio]:checked").forEach(el => data[el.name] = el.value);
+    localStorage.setItem(STORE, JSON.stringify(data));
+  } catch(e) {}
+}
+function load(){
+  try {
+    const data = JSON.parse(localStorage.getItem(STORE) || "{}");
+    Object.entries(data).forEach(([k,v]) => {
+      if (k.startsWith("q")) { const el = document.querySelector(`input[name="${k}"][value="${v}"]`); if (el) el.checked = true; }
+      else { const el = $(k) || document.querySelector(`[name="${k}"]`); if (el) el.value = v; }
+    });
+  } catch(e) {}
+  if (!$("s_date").value) $("s_date").value = new Date().toISOString().slice(0,10);
+}
+document.addEventListener("input", () => { refresh(); save(); });
+document.addEventListener("change", e => {
+  if (e.target.type === "radio" && e.target.value === "action") {
+    const ta = e.target.closest(".item").querySelector("textarea");
+    setTimeout(() => ta.focus(), 30);
+  }
+  refresh(); save();
+});
+
+// ---------- validation ----------
+function validate(d){
+  document.querySelectorAll(".item.missing").forEach(el => el.classList.remove("missing"));
+  const problems = []; let first = null;
+  ["d_address","d_owner","d_email","s_name"].forEach(id => {
+    const el = $(id);
+    if (!el.value.trim() || (el.type==="email" && !el.checkValidity())) { problems.push(el.previousElementSibling.textContent.replace(" *","")); first = first || el; }
+  });
+  let unanswered = 0, noNote = 0;
+  d.rows.forEach(r => {
+    const el = document.querySelector(`.item[data-id="${r.id}"]`);
+    if (!r.status) { unanswered++; el.classList.add("missing"); first = first || el; }
+    else if (r.status === "action" && !r.note) { noNote++; el.classList.add("missing"); first = first || el; }
+  });
+  if (unanswered) problems.push(`${unanswered} item${unanswered>1?"s":""} not answered`);
+  if (noNote) problems.push(`${noNote} "Action needed" item${noNote>1?"s":""} without a description`);
+  return {problems, first};
+}
+
+// ---------- PDF in the checklist's own layout ----------
+function buildPDF(d){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:"mm", format:"a4"});
+  const W = 210, M = 18, NAVY=[31,47,63], ACC=[94,140,138], GREY=[90,102,114];
+  const COL = {done:[46,125,91], rejected:[179,66,58], action:[176,122,18]};
+  doc.setFillColor(...NAVY); doc.rect(0,0,W,52,"F");
+  doc.setFillColor(...ACC); doc.rect(0,52,W,2,"F");
+  doc.setTextColor(255); doc.setFont("helvetica","bold"); doc.setFontSize(13); doc.text("NordKey", M, 16);
+  doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(185,203,202); doc.text("Dit hjem. Vi klarer resten.", W-M, 16, {align:"right"});
+  doc.setTextColor(255); doc.setFont("helvetica","bold"); doc.setFontSize(23); doc.text("Host Preparation Checklist", M, 34);
+  doc.setFont("helvetica","normal"); doc.setFontSize(11); doc.setTextColor(213,224,226); doc.text("Completed checklist submitted by the host", M, 43);
+
+  const c = {done:0,rejected:0,action:0}; d.rows.forEach(r => r.status && c[r.status]++);
+  doc.autoTable({
+    startY: 62, margin:{left:M,right:M}, theme:"plain",
+    body: [...Object.entries(d.details).map(([k,v]) => [k, v || "–"]), ["Result", `${c.done} done · ${c.rejected} rejected · ${c.action} action needed`]],
+    styles:{fontSize:9.5, textColor:NAVY, cellPadding:{top:2,bottom:2,left:4,right:4}, fillColor:[238,243,242]},
+    columnStyles:{0:{fontStyle:"bold", textColor:GREY, cellWidth:48}}
+  });
+  let y = doc.lastAutoTable.finalY + 8;
+  const room = need => { if (y > 287 - 14 - need) { doc.addPage(); y = 20; } };
+  SECTIONS.forEach(sec => {
+    const rows = d.rows.filter(r => r.id.startsWith(sec.n+"-"));
+    room(30);
+    doc.autoTable({
+      startY: y, margin:{left:M,right:M, top:20},
+      head: [[`${sec.n}   ${sec.t}`, "", "Status"]],
+      body: rows.map(r => [r.item, r.note ? "Action: " + r.note : "", LABEL[r.status] || "–"]),
+      theme:"plain",
+      headStyles:{fillColor:NAVY, textColor:255, fontSize:11, fontStyle:"bold", cellPadding:{top:3,bottom:3,left:4,right:4}},
+      styles:{fontSize:9.3, textColor:NAVY, cellPadding:{top:2.4,bottom:2.4,left:4,right:4}, lineColor:[201,211,216], lineWidth:{bottom:0.2}},
+      columnStyles:{0:{cellWidth:84}, 1:{cellWidth:56, fontSize:8.6, textColor:[176,122,18]}, 2:{cellWidth:34, fontStyle:"bold", halign:"right"}},
+      didParseCell: h => {
+        if (h.section === "head" && h.column.index === 2) h.cell.styles.halign = "right";
+        if (h.section === "body" && h.column.index === 2) { const s = rows[h.row.index].status; if (s) h.cell.styles.textColor = COL[s]; }
+      },
+      rowPageBreak:"avoid"
+    });
+    y = doc.lastAutoTable.finalY + 6;
+  });
+  if (d.notes) {
+    room(30);
+    doc.autoTable({startY:y, margin:{left:M,right:M}, head:[["Notes"]], body:[[d.notes]], theme:"plain",
+      headStyles:{fillColor:NAVY,textColor:255,fontSize:11}, styles:{fontSize:9.5,textColor:NAVY,cellPadding:4}});
+    y = doc.lastAutoTable.finalY + 6;
+  }
+  room(16);
+  doc.autoTable({startY:y, margin:{left:M,right:M}, theme:"plain",
+    body:[["Checklist completed by", d.by || "–", "Date", d.date || "–"]],
+    styles:{fontSize:9.5, textColor:NAVY, fillColor:[238,243,242], cellPadding:4},
+    columnStyles:{0:{fontStyle:"bold",textColor:GREY,cellWidth:48},2:{fontStyle:"bold",textColor:GREY,cellWidth:16}}});
+  const pages = doc.getNumberOfPages();
+  for (let p = 1; p <= pages; p++) {
+    doc.setPage(p); doc.setFont("helvetica","normal"); doc.setFontSize(7.8); doc.setTextColor(...GREY);
+    doc.text("NordKey  ·  Øresundsvej 144F, 1. th, 2300 København S  ·  +45 22 92 26 34  ·  nordkey.dk", M, 287);
+    doc.text(`Page ${p} of ${pages}`, W-M, 287, {align:"right"});
+    if (p > 1) { doc.setFont("helvetica","bold"); doc.setTextColor(...NAVY); doc.text("NordKey", M, 11);
+      doc.setFont("helvetica","normal"); doc.setTextColor(...GREY); doc.text(d.details["Address"] || "Host Preparation Checklist", W-M, 11, {align:"right"});
+      doc.setDrawColor(201,211,216); doc.setLineWidth(0.2); doc.line(M,13,W-M,13); }
+  }
+  return doc.output("blob");
+}
+
+// ---------- simplified Excel ----------
+function buildXLSX(d){
+  const order = {action:0, rejected:1, done:2, "":3};
+  const sorted = [...d.rows].sort((a,b) => order[a.status]-order[b.status] || a.id.localeCompare(b.id, undefined, {numeric:true}));
+  const aoa = [["#","Status","Section","Item","Action needed"]];
+  sorted.forEach(r => aoa.push([r.id, LABEL[r.status] || "Not answered", r.sec, r.item, r.note]));
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws["!cols"] = [{wch:6},{wch:15},{wch:30},{wch:70},{wch:50}];
+  ws["!autofilter"] = {ref:`A1:E${aoa.length}`};
+  const info = [["Field","Value"], ...Object.entries(d.details),
+    ["Completed by", d.by], ["Date", d.date], ["Notes", d.notes], [],
+    ["Done", d.rows.filter(r=>r.status==="done").length],
+    ["Rejected", d.rows.filter(r=>r.status==="rejected").length],
+    ["Action needed", d.rows.filter(r=>r.status==="action").length]];
+  const ws2 = XLSX.utils.aoa_to_sheet(info);
+  ws2["!cols"] = [{wch:26},{wch:60}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Checklist");
+  XLSX.utils.book_append_sheet(wb, ws2, "Property");
+  const buf = XLSX.write(wb, {bookType:"xlsx", type:"array"});
+  return new Blob([buf], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+
+function baseName(d){
+  const a = (d.details["Address"] || "apartment").replace(/æ/g,"ae").replace(/Æ/g,"Ae").replace(/ø/g,"o").replace(/Ø/g,"O").replace(/å/g,"aa").replace(/Å/g,"Aa").normalize("NFKD").replace(/[^\w\s-]/g,"").trim().replace(/\s+/g,"-").slice(0,40);
+  return `NordKey-Checklist-${a}-${d.date || new Date().toISOString().slice(0,10)}`;
+}
+function attach(input, blob, name){
+  const dt = new DataTransfer();
+  dt.items.add(new File([blob], name, {type: blob.type}));
+  input.files = dt.files;
+}
+function msg(t, err){ $("msg").textContent = t; $("msg").className = err ? "err" : ""; }
+
+$("dlBtn").onclick = () => {
+  if (!window.jspdf) return msg("The PDF tool didn't load. Check your internet connection and reload the page.", true);
+  const d = collect(); const a = document.createElement("a");
+  a.href = URL.createObjectURL(buildPDF(d)); a.download = baseName(d) + ".pdf"; a.click();
+};
+
+$("submitBtn").onclick = () => {
+  const d = collect();
+  const {problems, first} = validate(d);
+  if (problems.length) {
+    msg("Please complete: " + problems.join(", ") + ".", true);
+    first.scrollIntoView({behavior:"smooth", block:"center"});
+    return;
+  }
+  if (!window.jspdf || !window.XLSX) return msg("The file tools didn't load. Check your internet connection and reload the page.", true);
+  $("submitBtn").disabled = true; msg("Preparing your files and sending…");
+  try {
+    const name = baseName(d);
+    attach($("f_pdf"), buildPDF(d), name + ".pdf");
+    attach($("f_xlsx"), buildXLSX(d), name + ".xlsx");
+    const c = {done:0,rejected:0,action:0}; d.rows.forEach(r => c[r.status]++);
+    $("f_subject").value = `Host checklist – ${d.details["Address"]} (${c.action} action needed)`;
+    $("f_replyto").value = d.details["Email"];
+    $("f_address").value = d.details["Address"];
+    $("f_host").value = `${d.details["Owner / contact"]} <${d.details["Email"]}>`;
+    $("f_phone").value = d.details["Phone"] || "–";
+    $("f_summary").value = `${c.done} done, ${c.rejected} rejected, ${c.action} action needed`;
+    $("f_actions").value = d.rows.filter(r=>r.status==="action").map(r => `[${r.id}] ${r.item} → ${r.note}`).join("\n") || "None";
+    $("f_rejected").value = d.rows.filter(r=>r.status==="rejected").map(r => `[${r.id}] ${r.item}`).join("\n") || "None";
+    $("f_notes").value = d.notes || "–";
+    if (location.protocol.startsWith("http")) $("f_next").value = location.href.split("#")[0] + "#submitted";
+    else $("f_next").remove();
+    try { localStorage.setItem(STORE + "-sent", "1"); } catch(e) {}
+    $("sendForm").action = "https://formsubmit.co/" + atob(DEST.split("").reverse().join(""));
+    $("sendForm").submit();
+  } catch(e) {
+    $("submitBtn").disabled = false;
+    msg("Something went wrong while preparing the files: " + e.message, true);
+  }
+};
+
+// ---------- start ----------
+if (location.hash === "#submitted") {
+  document.body.classList.add("sent");
+  try { if (localStorage.getItem(STORE + "-sent")) { localStorage.removeItem(STORE); localStorage.removeItem(STORE + "-sent"); } } catch(e) {}
+}
+load(); refresh();
+</script>
+</body>
+</html>
